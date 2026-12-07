@@ -57,7 +57,18 @@ let mysqlInitialized = false;
 
 function getMysqlUrl(): string | null {
   const url = process.env.MYSQL_URL || process.env.DATABASE_URL || '';
-  return url.startsWith('mysql://') || url.startsWith('mysql2://') ? url : null;
+  if (url.startsWith('mysql://') || url.startsWith('mysql2://')) {
+    return url;
+  }
+  const host = process.env.DB_HOST;
+  const name = process.env.DB_NAME;
+  const user = process.env.DB_USER;
+  const pass = process.env.DB_PASSWORD;
+  const port = process.env.DB_PORT || '3306';
+  if (host && name && user && pass !== undefined) {
+    return `mysql://${encodeURIComponent(user)}:${encodeURIComponent(pass)}@${host}:${port}/${encodeURIComponent(name)}`;
+  }
+  return null;
 }
 
 async function getMysqlPool(): Promise<mysql.Pool> {
