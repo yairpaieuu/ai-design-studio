@@ -46,7 +46,7 @@ export function buildOpenAIHeaders(settings: OpenAIConfigSettings): Record<strin
 
 export async function uploadStudioFile(
   file: File,
-  folder: 'fonts' | 'references' | 'generated' | 'uploads'
+  folder: 'fonts' | 'references' | 'generated' | 'uploads' | 'logos'
 ): Promise<{ url: string; filename: string }> {
   const form = new FormData();
   form.append('file', file);

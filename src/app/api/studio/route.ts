@@ -34,6 +34,20 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: true, project: saved });
     }
 
+    if (body.action === 'save_logo' && body.logo) {
+      const logo = {
+        id: body.logo.id || `logo_${Date.now()}`,
+        name: String(body.logo.name || 'Brand Logo').trim(),
+        url: String(body.logo.url || '').trim(),
+        createdAt: body.logo.createdAt || new Date().toISOString(),
+      };
+      if (!logo.url) {
+        return NextResponse.json({ error: 'Logo URL is required' }, { status: 400 });
+      }
+      const saved = await upsertRecord('logos', logo);
+      return NextResponse.json({ ok: true, logo: saved });
+    }
+
     if (body.action === 'delete_record' && body.collection && body.id) {
       const deleted = await deleteRecord(body.collection, body.id);
       return NextResponse.json({ ok: deleted });

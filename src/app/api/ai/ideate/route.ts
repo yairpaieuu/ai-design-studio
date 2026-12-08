@@ -13,19 +13,19 @@ export async function POST(request: Request) {
     const body = await request.json();
 
     const brandName = String(body.brandName || 'Studio Brand').trim();
-    const brief = String(body.brief || '').trim();
+    const headline = String(body.headline || '').trim();
+    const content = String(body.content || body.brief || '').trim();
+    const brief = headline ? `Headline: ${headline}\nContent: ${content}` : content;
     const targetAudience = String(body.targetAudience || 'Modern social media audience').trim();
     const tone = String(body.tone || 'Bold, editorial, clear').trim();
-    const formatId = (body.format || 'instagram_portrait') as SocialFormatId;
-    const formatSpec = SOCIAL_FORMATS[formatId] || SOCIAL_FORMATS.instagram_portrait;
-    const slideCount = Math.max(
-      1,
-      Math.min(6, Number(body.slideCount || (formatSpec.isMultiSlideDefault ? 4 : 1)))
-    );
+    // Canvas is strictly locked to 1:1 Universal Square (1080x1080)
+    const formatId = 'instagram_square' as SocialFormatId;
+    const formatSpec = SOCIAL_FORMATS.instagram_square;
+    const slideCount = 1;
     const allowOfflineDemo = Boolean(body.allowOfflineDemo);
 
-    if (!brief) {
-      return NextResponse.json({ error: 'Please enter a campaign brief first.' }, { status: 400 });
+    if (!content && !headline) {
+      return NextResponse.json({ error: 'Please enter a headline or content first.' }, { status: 400 });
     }
 
     if (!client && !allowOfflineDemo) {
@@ -110,7 +110,8 @@ export async function POST(request: Request) {
     if (!client) {
       const offline = buildOfflineConceptPitches({
         brandName,
-        brief,
+        headline,
+        brief: content,
         tone,
         formatSpec,
         fonts: snapshot.fonts,
@@ -137,13 +138,14 @@ CRITICAL RULES:
 5. For \`slideOutline\`, provide exactly ${slideCount} item(s) representing the headline arc across slide(s).
 6. In \`negativeSpaceImagePrompt\`, describe a clean, art-directed photographic or illustrative background scene with authentic product/material texture and explicit calm negative copy-space reserved where typography will sit, and explicitly specify ZERO text, letters, logos, or UI elements inside the image.`;
 
-    const userPrompt = `CAMPAIGN BRIEF:
+    const userPrompt = `CAMPAIGN BRIEF (FIXED 1:1 SQUARE 1080x1080):
 - Brand: ${brandName}
-- Brief: ${brief}
+- User-Supplied Headline (MUST PRESERVE EXACTLY if provided): ${headline || '(Craft a punchy headline based on Content)'}
+- User-Supplied Content / Body: ${content || '(Derive supporting copy from Headline)'}
 - Target Audience: ${targetAudience}
 - Desired Tone: ${tone}
 - Social Format: ${formatSpec.label} (${formatSpec.width}x${formatSpec.height}, Safe Zone: ${formatSpec.safeZone.note})
-- Slide Count: ${slideCount}
+- Slide Count: 1 (Fixed 1:1 Square)
 
 TRAINED DESIGN KNOWLEDGE RULES:
 ${topKnowledge.map((k) => `- [${k.title}]: ${k.content}`).join('\n')}

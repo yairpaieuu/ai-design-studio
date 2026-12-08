@@ -14,27 +14,33 @@ import type {
  */
 export function buildOfflineConceptPitches(params: {
   brandName: string;
+  headline?: string;
   brief: string;
   tone: string;
   formatSpec: SocialFormatSpec;
   fonts: FontTrainingItem[];
   slideCount: number;
 }): { strategistNote: string; concepts: CreativeConceptPitch[] } {
-  const serifFont =
-    params.fonts.find((f) => f.profile.classification === 'editorial_serif')?.family ||
-    'Playfair Display';
-  const sansFont =
-    params.fonts.find((f) => f.profile.classification === 'geometric_sans')?.family ||
-    'Plus Jakarta Sans';
-  const techFont =
-    params.fonts.find((f) => f.profile.classification === 'grotesque_sans')?.family ||
-    'Space Grotesk';
+  const isBurmese = /[\u1000-\u109F]/.test(`${params.headline || ''} ${params.brief}`);
+  const serifFont = isBurmese
+    ? 'Noto Serif Myanmar'
+    : params.fonts.find((f) => f.profile.classification === 'editorial_serif')?.family ||
+      'Playfair Display';
+  const sansFont = isBurmese
+    ? 'Noto Sans Myanmar'
+    : params.fonts.find((f) => f.profile.classification === 'geometric_sans')?.family ||
+      'Plus Jakarta Sans';
+  const techFont = isBurmese
+    ? 'Noto Sans Myanmar'
+    : params.fonts.find((f) => f.profile.classification === 'grotesque_sans')?.family ||
+      'Space Grotesk';
 
   const trimmedBrief = params.brief.trim() || 'Modern Social Campaign';
   const shortTopic =
-    trimmedBrief.length <= 105
+    trimmedBrief.length <= 120
       ? trimmedBrief
-      : `${trimmedBrief.slice(0, 102).replace(/\s+\S*$/, '')}.`;
+      : `${trimmedBrief.slice(0, 117).replace(/\s+\S*$/, '')}.`;
+  const userHeadline = params.headline?.trim() || 'Designed to stop the scroll with calm precision.';
   const brandUpper = (params.brandName || 'STUDIO BRAND').toUpperCase();
 
   const makeSlideOutline = (lead: string) =>
@@ -57,10 +63,10 @@ export function buildOfflineConceptPitches(params: {
         archetypeUsed: 'bold_contrarian_statement',
         rationale: `Pairs high-contrast editorial typography (${serifFont}) with warm paper-stock negative space to stand out against noisy social feeds.`,
         eyebrowText: `${brandUpper} • FEATURE`,
-        headlineText: 'Designed to stop the scroll with calm precision.',
+        headlineText: userHeadline,
         subheadlineText: shortTopic,
         ctaText: 'EXPLORE NOW →',
-        slideOutline: makeSlideOutline('Designed to stop the scroll with calm precision.'),
+        slideOutline: makeSlideOutline(userHeadline),
         headlineFont: serifFont,
         bodyFont: sansFont,
         palette: {
@@ -136,9 +142,10 @@ export function buildOfflineComposedSlides(params: {
   formatSpec: SocialFormatSpec;
   heroImageUrl: string;
   uploadedProductUrl: string;
+  selectedLogoUrl?: string;
   slideCount: number;
 }): DesignSlide[] {
-  const { concept, formatSpec, heroImageUrl, uploadedProductUrl } = params;
+  const { concept, formatSpec, heroImageUrl, uploadedProductUrl, selectedLogoUrl } = params;
   const { width, height, safeZone } = formatSpec;
   const left = safeZone.left;
   const top = safeZone.top;
@@ -155,7 +162,44 @@ export function buildOfflineComposedSlides(params: {
     const layers: DesignSlide['layers'] = [];
 
     if (heroImageUrl) {
+      if (selectedLogoUrl) {
       layers.push({
+        id: `brand_logo_${idx}`,
+        name: 'Brand Logo',
+        type: 'image',
+        x: width - safeZone.right - 210,
+        y: top + 4,
+        width: 210,
+        height: 64,
+        zIndex: 18,
+        opacity: 1,
+        rotation: 0,
+        text: '',
+        fontFamily: concept.bodyFont,
+        fontSize: 20,
+        fontWeight: 600,
+        lineHeight: 1.2,
+        letterSpacing: 0,
+        textAlign: 'right',
+        textTransform: 'none',
+        color: '#FFFFFF',
+        fill: 'transparent',
+        fillGradientEnd: 'transparent',
+        gradientDirection: 'none',
+        strokeColor: 'transparent',
+        strokeWidth: 0,
+        borderRadius: 8,
+        paddingX: 0,
+        paddingY: 0,
+        shadowColor: 'transparent',
+        shadowBlur: 0,
+        shadowOffsetY: 0,
+        imageUrl: selectedLogoUrl,
+        objectFit: 'contain',
+      });
+    }
+
+    layers.push({
         id: `scrim_${idx}`,
         name: 'Contrast Readability Scrim',
         type: 'scrim',
@@ -190,7 +234,44 @@ export function buildOfflineComposedSlides(params: {
         objectFit: 'cover',
       });
     } else {
+      if (selectedLogoUrl) {
       layers.push({
+        id: `brand_logo_${idx}`,
+        name: 'Brand Logo',
+        type: 'image',
+        x: width - safeZone.right - 210,
+        y: top + 4,
+        width: 210,
+        height: 64,
+        zIndex: 18,
+        opacity: 1,
+        rotation: 0,
+        text: '',
+        fontFamily: concept.bodyFont,
+        fontSize: 20,
+        fontWeight: 600,
+        lineHeight: 1.2,
+        letterSpacing: 0,
+        textAlign: 'right',
+        textTransform: 'none',
+        color: '#FFFFFF',
+        fill: 'transparent',
+        fillGradientEnd: 'transparent',
+        gradientDirection: 'none',
+        strokeColor: 'transparent',
+        strokeWidth: 0,
+        borderRadius: 8,
+        paddingX: 0,
+        paddingY: 0,
+        shadowColor: 'transparent',
+        shadowBlur: 0,
+        shadowOffsetY: 0,
+        imageUrl: selectedLogoUrl,
+        objectFit: 'contain',
+      });
+    }
+
+    layers.push({
         id: `hero_frame_${idx}`,
         name: 'Editorial Visual Surface',
         type: 'shape',
@@ -227,7 +308,44 @@ export function buildOfflineComposedSlides(params: {
     }
 
     if (uploadedProductUrl) {
+      if (selectedLogoUrl) {
       layers.push({
+        id: `brand_logo_${idx}`,
+        name: 'Brand Logo',
+        type: 'image',
+        x: width - safeZone.right - 210,
+        y: top + 4,
+        width: 210,
+        height: 64,
+        zIndex: 18,
+        opacity: 1,
+        rotation: 0,
+        text: '',
+        fontFamily: concept.bodyFont,
+        fontSize: 20,
+        fontWeight: 600,
+        lineHeight: 1.2,
+        letterSpacing: 0,
+        textAlign: 'right',
+        textTransform: 'none',
+        color: '#FFFFFF',
+        fill: 'transparent',
+        fillGradientEnd: 'transparent',
+        gradientDirection: 'none',
+        strokeColor: 'transparent',
+        strokeWidth: 0,
+        borderRadius: 8,
+        paddingX: 0,
+        paddingY: 0,
+        shadowColor: 'transparent',
+        shadowBlur: 0,
+        shadowOffsetY: 0,
+        imageUrl: selectedLogoUrl,
+        objectFit: 'contain',
+      });
+    }
+
+    layers.push({
         id: `uploaded_asset_${idx}`,
         name: 'Brand / Product Asset',
         type: 'image',
@@ -259,6 +377,43 @@ export function buildOfflineComposedSlides(params: {
         shadowBlur: 28,
         shadowOffsetY: 12,
         imageUrl: uploadedProductUrl,
+        objectFit: 'contain',
+      });
+    }
+
+    if (selectedLogoUrl) {
+      layers.push({
+        id: `brand_logo_${idx}`,
+        name: 'Brand Logo',
+        type: 'image',
+        x: width - safeZone.right - 210,
+        y: top + 4,
+        width: 210,
+        height: 64,
+        zIndex: 18,
+        opacity: 1,
+        rotation: 0,
+        text: '',
+        fontFamily: concept.bodyFont,
+        fontSize: 20,
+        fontWeight: 600,
+        lineHeight: 1.2,
+        letterSpacing: 0,
+        textAlign: 'right',
+        textTransform: 'none',
+        color: '#FFFFFF',
+        fill: 'transparent',
+        fillGradientEnd: 'transparent',
+        gradientDirection: 'none',
+        strokeColor: 'transparent',
+        strokeWidth: 0,
+        borderRadius: 8,
+        paddingX: 0,
+        paddingY: 0,
+        shadowColor: 'transparent',
+        shadowBlur: 0,
+        shadowOffsetY: 0,
+        imageUrl: selectedLogoUrl,
         objectFit: 'contain',
       });
     }

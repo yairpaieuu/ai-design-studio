@@ -19,14 +19,13 @@ export async function POST(request: Request) {
 
     const concept = body.concept as CreativeConceptPitch | undefined;
     const brandName = String(body.brandName || 'Studio Brand').trim();
-    const formatId = (body.format || 'instagram_portrait') as SocialFormatId;
-    const formatSpec = SOCIAL_FORMATS[formatId] || SOCIAL_FORMATS.instagram_portrait;
+    // Strictly locked to 1:1 Universal Square (1080x1080)
+    const formatId = 'instagram_square' as SocialFormatId;
+    const formatSpec = SOCIAL_FORMATS.instagram_square;
     const heroImageUrl = String(body.heroImageUrl || '').trim();
     const uploadedProductUrl = String(body.uploadedProductUrl || '').trim();
-    const slideCount = Math.max(
-      1,
-      Math.min(6, Number(body.slideCount || concept?.slideOutline?.length || 1))
-    );
+    const selectedLogoUrl = String(body.selectedLogoUrl || '').trim();
+    const slideCount = 1;
     const allowOfflineDemo = Boolean(body.allowOfflineDemo);
 
     if (!concept) {
@@ -49,6 +48,7 @@ export async function POST(request: Request) {
         formatSpec,
         heroImageUrl,
         uploadedProductUrl,
+        selectedLogoUrl,
         slideCount,
       }).map((s) => sanitizeSlideForFormat(s, formatSpec));
 
@@ -120,6 +120,11 @@ ASSETS AVAILABLE:
 - Uploaded Brand/Product Asset URL: "${uploadedProductUrl}" ${
           uploadedProductUrl
             ? '(Include an `image` layer with imageUrl set to this exact string and objectFit="contain"!)'
+            : ''
+        }
+- Selected Brand Logo URL: "${selectedLogoUrl}" ${
+          selectedLogoUrl
+            ? '(MUST include a clean `image` layer at zIndex 18 with imageUrl set to this exact string, objectFit="contain", e.g., top-right or top-left inside safe margins, width ~200px, height ~64px, without overlapping any headline or badge!)'
             : ''
         }
 

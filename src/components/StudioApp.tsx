@@ -26,11 +26,11 @@ import {
   loadClientSettings,
   saveClientSettings,
 } from '@/lib/client-api';
-import { sanitizeSlideForFormat } from '@/lib/slide-utils';
 import {
   SEED_DESIGN_KNOWLEDGE,
   SEED_IDEA_VAULT,
   SEED_LEARNED_PREFERENCES,
+  SEED_LOGOS,
   SEED_STARTER_PROJECT,
   SEED_TRAINED_FONTS,
   SEED_VISUAL_REFERENCES,
@@ -44,9 +44,9 @@ import {
   type FontTrainingItem,
   type IdeaVaultItem,
   type LearnedPreferenceRule,
+  type LogoAsset,
   type OpenAIConfigSettings,
   SOCIAL_FORMATS,
-  type SocialFormatId,
   type VisualReferenceItem,
 } from '@/lib/types';
 
@@ -59,6 +59,7 @@ export function StudioApp() {
   const [fonts, setFonts] = useState<FontTrainingItem[]>(SEED_TRAINED_FONTS);
   const [ideas, setIdeas] = useState<IdeaVaultItem[]>(SEED_IDEA_VAULT);
   const [preferences, setPreferences] = useState<LearnedPreferenceRule[]>(SEED_LEARNED_PREFERENCES);
+  const [logos, setLogos] = useState<LogoAsset[]>(SEED_LOGOS);
   const [projects, setProjects] = useState<DesignProject[]>([SEED_STARTER_PROJECT]);
 
   // OpenAI & Hostinger Meta
@@ -71,18 +72,19 @@ export function StudioApp() {
   }>({ database: 'local_json', objectStorage: 'local_public' });
   const [settingsOpen, setSettingsOpen] = useState(false);
 
-  // Active Design Project State
+  // Active Design Project State (locked to 1:1 1080x1080)
   const [activeProject, setActiveProject] = useState<DesignProject>(SEED_STARTER_PROJECT);
   const [activeSlideIndex, setActiveSlideIndex] = useState(0);
   const [selectedLayerId, setSelectedLayerId] = useState<string | null>('layer_headline');
-  const [slideCount, setSlideCount] = useState(1);
+  const [selectedLogoUrl, setSelectedLogoUrl] = useState<string>(SEED_LOGOS[0]?.url || '');
+  const [headline, setHeadline] = useState('Calm focus beats another espresso.');
   const [uploadedProductUrl, setUploadedProductUrl] = useState('');
 
   // Pipeline Execution State
   const [concepts, setConcepts] = useState<CreativeConceptPitch[]>([]);
   const [strategistNote, setStrategistNote] = useState('');
   const [retrievalContext, setRetrievalContext] = useState<RetrievalContextSummary | null>(null);
-  const [ideateBusy, setIdeateBusy] = useState(false);
+  const [autoBusy, setAutoBusy] = useState(false);
   const [composeBusyId, setComposeBusyId] = useState<string | null>(null);
   const [critiqueBusy, setCritiqueBusy] = useState(false);
   const [teachBusy, setTeachBusy] = useState(false);
@@ -105,6 +107,9 @@ export function StudioApp() {
       setFonts(data.fonts || []);
       setIdeas(data.ideas || []);
       setPreferences(data.preferences || []);
+      if (Array.isArray(data.logos) && data.logos.length > 0) {
+        setLogos(data.logos);
+      }
       if (Array.isArray(data.projects) && data.projects.length > 0) {
         setProjects(data.projects);
       }
@@ -124,46 +129,31 @@ export function StudioApp() {
 
   const isOpenAIConnected = hasServerApiKey || settings.apiKey.trim().length > 10;
 
-  // Smart Cross-Format Resize & Layer Reflow
-  function handleSmartFormatChange(nextFormatId: SocialFormatId) {
-    const prevSpec = SOCIAL_FORMATS[activeProject.format] || SOCIAL_FORMATS.instagram_portrait;
-    const nextSpec = SOCIAL_FORMATS[nextFormatId] || SOCIAL_FORMATS.instagram_portrait;
-    const scaleX = nextSpec.width / prevSpec.width;
-    const scaleY = nextSpec.height / prevSpec.height;
-
-    const reflowedSlides: DesignSlide[] = activeProject.slides.map((slide) => {
-      const mapped: DesignSlide = {
-        ...slide,
-        layers: slide.layers.map((layer) => {
-          if (layer.type === 'scrim') {
-            return { ...layer, x: 0, y: 0, width: nextSpec.width, height: nextSpec.height };
-          }
-          return {
-            ...layer,
-            x: Math.round(layer.x * scaleX),
-            y: Math.round(layer.y * scaleY),
-            width: Math.round(layer.width * scaleX),
-            height: Math.round(layer.height * Math.max(0.85, Math.min(1.25, scaleY))),
-          };
-        }),
-      };
-      return sanitizeSlideForFormat(mapped, nextSpec);
+  async function handleLogoSaved(logo: LogoAsset) {
+    await fetch('/api/studio', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'save_logo', logo }),
     });
-
-    setActiveProject((prev) => ({
-      ...prev,
-      format: nextFormatId,
-      width: nextSpec.width,
-      height: nextSpec.height,
-      slides: reflowedSlides,
-    }));
-    showToast(`Smart-reflowed layout to ${nextSpec.label} (${nextSpec.width}×${nextSpec.height})`);
+    await refreshStudioData();
+    showToast(`Saved "${logo.name}" to your server Logo Gallery.`);
   }
 
-  // Stage 1: Creative Strategist Ideation
-  async function handleRunIdeate() {
-    setIdeateBusy(true);
+  async function handleDeleteLogo(id: string) {
+    await fetch('/api/studio', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'delete_record', collection: 'logos', id }),
+    });
+    await refreshStudioData();
+    showToast('Removed logo from gallery.');
+  }
+
+  // Unified 1-Click Workflow: Ideate Best Theme from Trained Knowledge -> Generate Hero Image -> Compose 1:1 Design
+  async function handleAutoGenerateBest() {
+    setAutoBusy(true);
     try {
+      showToast('Selecting best theme & idea from your trained design knowledge...');
       const res = await fetch('/api/ai/ideate', {
         method: 'POST',
         headers: {
@@ -172,32 +162,36 @@ export function StudioApp() {
         },
         body: JSON.stringify({
           brandName: activeProject.brandName,
-          brief: activeProject.brief,
+          headline,
+          content: activeProject.brief,
           targetAudience: activeProject.targetAudience,
           tone: activeProject.tone,
-          format: activeProject.format,
-          slideCount,
+          format: 'instagram_square',
+          slideCount: 1,
           allowOfflineDemo,
         }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Ideation failed');
-      setConcepts(data.concepts || []);
+      const pitched: CreativeConceptPitch[] = data.concepts || [];
+      setConcepts(pitched);
       setStrategistNote(data.strategistNote || '');
       setRetrievalContext(data.retrievalContext || null);
-      showToast(
-        data.mode === 'openai_live'
-          ? 'OpenAI Strategist pitched 3 concepts using your trained design memory!'
-          : 'Generated 3 preview concepts (connect OpenAI API key for live GPT-6 ideation).'
-      );
+
+      const bestConcept = pitched[0];
+      if (!bestConcept) {
+        throw new Error('No creative concept returned.');
+      }
+
+      await handleComposeConcept(bestConcept, isOpenAIConnected);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Ideation failed');
+      showToast(err instanceof Error ? err.message : 'Auto-generation failed');
     } finally {
-      setIdeateBusy(false);
+      setAutoBusy(false);
     }
   }
 
-  // Stage 2 & 3: Optional GPT-Image Hero Synthesis + Editable Scene-Graph Composition
+  // Stage 2 & 3: Optional GPT-Image Hero Synthesis + Editable 1:1 Scene-Graph Composition
   async function handleComposeConcept(
     concept: CreativeConceptPitch,
     withAiHeroImage: boolean
@@ -211,7 +205,7 @@ export function StudioApp() {
             'Connect your OpenAI API key in Settings to generate GPT-Image photos — composing Editorial Layout instead.'
           );
         } else {
-          showToast(`Generating negative-space hero asset with ${settings.imageModel}...`);
+          showToast(`Generating 1:1 hero visual with ${settings.imageModel}...`);
           const imgRes = await fetch('/api/ai/generate-asset', {
             method: 'POST',
             headers: {
@@ -220,7 +214,7 @@ export function StudioApp() {
             },
             body: JSON.stringify({
               prompt: concept.negativeSpaceImagePrompt,
-              format: activeProject.format,
+              format: 'instagram_square',
             }),
           });
           const imgData = await imgRes.json();
@@ -238,10 +232,11 @@ export function StudioApp() {
         body: JSON.stringify({
           concept,
           brandName: activeProject.brandName,
-          format: activeProject.format,
+          format: 'instagram_square',
           heroImageUrl,
           uploadedProductUrl,
-          slideCount,
+          selectedLogoUrl,
+          slideCount: 1,
           allowOfflineDemo,
         }),
       });
@@ -252,6 +247,9 @@ export function StudioApp() {
       if (composedSlides.length > 0) {
         const nextProject: DesignProject = {
           ...activeProject,
+          format: 'instagram_square',
+          width: 1080,
+          height: 1080,
           name: `${activeProject.brandName} — ${concept.conceptName}`,
           slides: composedSlides,
           originalAiSlides: structuredClone(composedSlides),
@@ -264,8 +262,8 @@ export function StudioApp() {
         setSelectedLayerId(composedSlides[0]?.layers[1]?.id || composedSlides[0]?.layers[0]?.id || null);
         showToast(
           compData.mode === 'openai_live'
-            ? 'Composed editable layered design on canvas!'
-            : 'Composed preview layout on canvas!'
+            ? 'Auto-generated 1:1 design ready on canvas!'
+            : 'Composed 1:1 preview design on canvas!'
         );
       }
     } catch (err) {
@@ -515,46 +513,43 @@ export function StudioApp() {
         </main>
       ) : (
         <main className="grid flex-1 grid-cols-1 overflow-hidden lg:grid-cols-12">
-          {/* Left 3 Columns: Creative Brief & Multi-Agent Ideation */}
+          {/* Left 3 Columns: Logo Gallery -> Headline & Content -> Auto-Generate */}
           <div className="overflow-hidden lg:col-span-3">
             <CreativePipelinePanel
+              logos={logos}
+              selectedLogoUrl={selectedLogoUrl}
+              onSelectLogoUrl={setSelectedLogoUrl}
+              onLogoSaved={handleLogoSaved}
+              onDeleteLogo={handleDeleteLogo}
               brandName={activeProject.brandName}
               onChangeBrandName={(brandName) =>
                 setActiveProject((p) => ({ ...p, brandName }))
               }
-              brief={activeProject.brief}
-              onChangeBrief={(brief) => setActiveProject((p) => ({ ...p, brief }))}
-              targetAudience={activeProject.targetAudience}
-              onChangeAudience={(targetAudience) =>
-                setActiveProject((p) => ({ ...p, targetAudience }))
-              }
+              headline={headline}
+              onChangeHeadline={setHeadline}
+              content={activeProject.brief}
+              onChangeContent={(brief) => setActiveProject((p) => ({ ...p, brief }))}
               tone={activeProject.tone}
               onChangeTone={(tone) => setActiveProject((p) => ({ ...p, tone }))}
-              formatId={activeProject.format}
-              onChangeFormat={handleSmartFormatChange}
-              slideCount={slideCount}
-              onChangeSlideCount={setSlideCount}
               uploadedProductUrl={uploadedProductUrl}
               onChangeUploadedProductUrl={setUploadedProductUrl}
               concepts={concepts}
               strategistNote={strategistNote}
               retrievalContext={retrievalContext}
-              ideateBusy={ideateBusy}
+              autoBusy={autoBusy}
               composeBusyId={composeBusyId}
-              onRunIdeate={handleRunIdeate}
+              onAutoGenerateBest={handleAutoGenerateBest}
               onComposeConcept={handleComposeConcept}
             />
           </div>
 
-          {/* Center 6 Columns: Interactive Layered Canvas */}
+          {/* Center 6 Columns: Fixed 1:1 Interactive Layered Canvas */}
           <div className="overflow-hidden bg-[radial-gradient(circle_at_center,#18181b_0%,#09090b_100%)] lg:col-span-6">
             <InteractiveCanvas
               slides={activeProject.slides}
               activeSlideIndex={activeSlideIndex}
               onSelectSlide={setActiveSlideIndex}
               onUpdateSlides={(slides) => setActiveProject((p) => ({ ...p, slides }))}
-              formatId={activeProject.format}
-              onChangeFormat={handleSmartFormatChange}
               selectedLayerId={selectedLayerId}
               onSelectLayer={setSelectedLayerId}
               fonts={fonts}

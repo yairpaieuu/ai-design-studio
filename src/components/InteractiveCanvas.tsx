@@ -34,8 +34,6 @@ interface InteractiveCanvasProps {
   activeSlideIndex: number;
   onSelectSlide: (idx: number) => void;
   onUpdateSlides: (next: DesignSlide[]) => void;
-  formatId: SocialFormatId;
-  onChangeFormat: (nextFormat: SocialFormatId) => void;
   selectedLayerId: string | null;
   onSelectLayer: (id: string | null) => void;
   fonts: FontTrainingItem[];
@@ -65,13 +63,12 @@ export function InteractiveCanvas({
   activeSlideIndex,
   onSelectSlide,
   onUpdateSlides,
-  formatId,
-  onChangeFormat,
   selectedLayerId,
   onSelectLayer,
   fonts,
   onStatusToast,
 }: InteractiveCanvasProps) {
+  const formatId: SocialFormatId = 'instagram_square';
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [showSafeZones, setShowSafeZones] = useState(true);
   const [dragState, setDragState] = useState<DragInteraction | null>(null);
@@ -469,8 +466,8 @@ export function InteractiveCanvas({
     onSelectSlide(slides.length);
   }
 
-  // Compute ideal visual preview sizing in the center workspace
-  const maxDisplayHeight = formatId === 'story_reels' ? 650 : 590;
+  // Compute ideal visual preview sizing in the center workspace (1:1 fixed)
+  const maxDisplayHeight = 590;
   const displayScale = maxDisplayHeight / formatSpec.height;
   const displayWidth = Math.round(formatSpec.width * displayScale);
 
@@ -516,19 +513,13 @@ export function InteractiveCanvas({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {/* Smart Format Reflow Switcher */}
-          <select
-            value={formatId}
-            onChange={(e) => onChangeFormat(e.target.value as SocialFormatId)}
-            className="rounded-lg border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 text-[11px] font-medium text-zinc-200 focus:border-amber-500 focus:outline-none"
-            title="Smart Format Resize & Reflow"
+          {/* Fixed 1:1 Square Format Badge */}
+          <div
+            className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-800 bg-zinc-950 px-2.5 py-1.5 text-[11px] font-semibold text-amber-300"
+            title="Fixed 1:1 Square format (1080×1080)"
           >
-            {Object.values(SOCIAL_FORMATS).map((f) => (
-              <option key={f.id} value={f.id}>
-                {f.aspectRatio} • {f.width}×{f.height}
-              </option>
-            ))}
-          </select>
+            1:1 • 1080×1080 (Fixed)
+          </div>
 
           <button
             onClick={() => setShowSafeZones((s) => !s)}

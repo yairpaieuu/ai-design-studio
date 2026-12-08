@@ -5,6 +5,7 @@ import {
   SEED_DESIGN_KNOWLEDGE,
   SEED_IDEA_VAULT,
   SEED_LEARNED_PREFERENCES,
+  SEED_LOGOS,
   SEED_STARTER_PROJECT,
   SEED_TRAINED_FONTS,
   SEED_VISUAL_REFERENCES,
@@ -15,6 +16,7 @@ import type {
   FontTrainingItem,
   IdeaVaultItem,
   LearnedPreferenceRule,
+  LogoAsset,
   VisualReferenceItem,
 } from './types';
 
@@ -24,6 +26,7 @@ export interface StudioDatabaseSnapshot {
   fonts: FontTrainingItem[];
   ideas: IdeaVaultItem[];
   preferences: LearnedPreferenceRule[];
+  logos: LogoAsset[];
   projects: DesignProject[];
 }
 
@@ -35,6 +38,7 @@ const COLLECTIONS: CollectionKey[] = [
   'fonts',
   'ideas',
   'preferences',
+  'logos',
   'projects',
 ];
 
@@ -45,6 +49,7 @@ function createDefaultSnapshot(): StudioDatabaseSnapshot {
     fonts: structuredClone(SEED_TRAINED_FONTS),
     ideas: structuredClone(SEED_IDEA_VAULT),
     preferences: structuredClone(SEED_LEARNED_PREFERENCES),
+    logos: structuredClone(SEED_LOGOS),
     projects: [structuredClone(SEED_STARTER_PROJECT)],
   };
 }
@@ -138,6 +143,7 @@ async function readLocalSnapshot(): Promise<StudioDatabaseSnapshot> {
       fonts: mergeSeedItems(parsed.fonts ?? [], defaults.fonts),
       ideas: mergeSeedItems(parsed.ideas ?? [], defaults.ideas),
       preferences: mergeSeedItems(parsed.preferences ?? [], defaults.preferences),
+      logos: mergeSeedItems(parsed.logos ?? [], defaults.logos),
       projects: parsed.projects && parsed.projects.length > 0 ? parsed.projects : defaults.projects,
     };
     return merged;
@@ -182,6 +188,7 @@ export async function getStudioSnapshot(): Promise<StudioDatabaseSnapshot> {
       fonts: [],
       ideas: [],
       preferences: [],
+      logos: [],
       projects: [],
     };
     for (const row of rows) {

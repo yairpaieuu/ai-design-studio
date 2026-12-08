@@ -218,6 +218,13 @@ export interface LearnedPreferenceRule {
   createdAt: string;
 }
 
+export interface LogoAsset {
+  id: string;
+  name: string;
+  url: string;
+  createdAt: string;
+}
+
 // ==========================================
 // EDITABLE CANVAS SCENE GRAPH
 // ==========================================

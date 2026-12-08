@@ -28,7 +28,7 @@ export async function storeAssetBuffer(params: {
   buffer: Buffer;
   filename: string;
   contentType: string;
-  folder: 'fonts' | 'references' | 'generated' | 'uploads';
+  folder: 'fonts' | 'references' | 'generated' | 'uploads' | 'logos';
 }): Promise<string> {
   const safeName = `${Date.now()}_${sanitizeFilename(params.filename)}`;
   const key = `${params.folder}/${safeName}`;

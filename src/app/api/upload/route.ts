@@ -7,10 +7,10 @@ export async function POST(request: Request) {
     const file = form.get('file');
     const folderRaw = String(form.get('folder') || 'uploads');
     const folder = (
-      ['fonts', 'references', 'generated', 'uploads'].includes(folderRaw)
+      ['fonts', 'references', 'generated', 'uploads', 'logos'].includes(folderRaw)
         ? folderRaw
         : 'uploads'
-    ) as 'fonts' | 'references' | 'generated' | 'uploads';
+    ) as 'fonts' | 'references' | 'generated' | 'uploads' | 'logos';
 
     if (!(file instanceof File)) {
       return NextResponse.json({ error: 'Missing file in form data' }, { status: 400 });
