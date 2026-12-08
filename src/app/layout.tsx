@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import {
   DM_Serif_Display,
   JetBrains_Mono,
+  Noto_Sans_Myanmar,
+  Noto_Serif_Myanmar,
   Playfair_Display,
   Plus_Jakarta_Sans,
   Space_Grotesk,
@@ -45,6 +47,18 @@ const jetbrainsMono = JetBrains_Mono({
   variable: '--font-jetbrains-mono',
 });
 
+const notoSansMyanmar = Noto_Sans_Myanmar({
+  subsets: ['myanmar'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-noto-sans-myanmar',
+});
+
+const notoSerifMyanmar = Noto_Serif_Myanmar({
+  subsets: ['myanmar'],
+  weight: ['400', '600', '700'],
+  variable: '--font-noto-serif-myanmar',
+});
+
 export const metadata: Metadata = {
   title: 'AI Design Studio — Trainable Social Media Graphic Designer',
   description:
@@ -59,7 +73,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${plusJakarta.variable} ${playfair.variable} ${spaceGrotesk.variable} ${syne.variable} ${dmSerif.variable} ${jetbrainsMono.variable} dark h-full antialiased`}
+      className={`${plusJakarta.variable} ${playfair.variable} ${spaceGrotesk.variable} ${syne.variable} ${dmSerif.variable} ${jetbrainsMono.variable} ${notoSansMyanmar.variable} ${notoSerifMyanmar.variable} dark h-full antialiased`}
     >
       <body className="min-h-full bg-zinc-950 text-zinc-100 font-sans">{children}</body>
     </html>

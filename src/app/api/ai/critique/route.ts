@@ -61,10 +61,12 @@ export async function POST(request: Request) {
           role: 'system',
           content: `You are a ruthless, tasteful Senior Creative Director inspecting a rendered social media graphic PNG alongside its editable Scene-Graph JSON.
 Inspect the ACTUAL rendered pixels in the PNG for:
-1. Any text overlap, clipping, awkward line wraps, or collision with shapes/badges.
-2. Contrast & legibility (WCAG >= 4.5:1): if text sits over busy background areas without a strong enough scrim or card, add or darken a directional scrim layer or fix text color.
-3. Platform UI Safe-Zone violations for ${formatSpec.label} (${formatSpec.width}x${formatSpec.height}): safeZone top=${formatSpec.safeZone.top}px, bottom=${formatSpec.safeZone.bottom}px, left=${formatSpec.safeZone.left}px, right=${formatSpec.safeZone.right}px.
-4. Typography harmony against the studio's trained FontUsageProfiles.
+1. Any text overlap, clipping, awkward line wraps, or collision with shapes/badges/product imagery.
+2. Burmese & bilingual typography craft: check that Burmese upper/lower marks and stacked forms are NOT clipped (lineHeight >= 1.32, letterSpacing = 0) and that Burmese/English optical weights feel unified.
+3. Purposeful effects: flag any gratuitous outer glows, luminous number halos, or competing focal points that distract from the main message.
+4. Contrast & legibility (WCAG >= 4.5:1): if text sits over busy background areas without a strong enough scrim or card, add or darken a directional scrim layer or fix text color.
+5. Platform UI Safe-Zone violations for ${formatSpec.label} (${formatSpec.width}x${formatSpec.height}): safeZone top=${formatSpec.safeZone.top}px, bottom=${formatSpec.safeZone.bottom}px, left=${formatSpec.safeZone.left}px, right=${formatSpec.safeZone.right}px.
+6. Typography harmony against the studio's trained FontUsageProfiles.
 Return an honest 1-10 score breakdown, specific actionable critique bullets, and a \`patchedSlide\` JSON that fixes every visual flaw while preserving existing image URLs and layer IDs.`,
         },
         {

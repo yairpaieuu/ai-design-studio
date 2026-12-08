@@ -121,19 +121,26 @@ async function getMysqlPool(): Promise<mysql.Pool> {
 const LOCAL_DATA_DIR = path.join(process.cwd(), 'data');
 const LOCAL_DB_FILE = path.join(LOCAL_DATA_DIR, 'studio-db.json');
 
+function mergeSeedItems<T extends { id: string }>(existing: T[], seeds: T[]): T[] {
+  const seen = new Set(existing.map((item) => item.id));
+  const missing = seeds.filter((s) => !seen.has(s.id));
+  return missing.length > 0 ? [...existing, ...missing] : existing;
+}
+
 async function readLocalSnapshot(): Promise<StudioDatabaseSnapshot> {
   try {
     const raw = await fs.readFile(LOCAL_DB_FILE, 'utf8');
     const parsed = JSON.parse(raw) as Partial<StudioDatabaseSnapshot>;
     const defaults = createDefaultSnapshot();
-    return {
-      knowledge: parsed.knowledge ?? defaults.knowledge,
-      references: parsed.references ?? defaults.references,
-      fonts: parsed.fonts ?? defaults.fonts,
-      ideas: parsed.ideas ?? defaults.ideas,
-      preferences: parsed.preferences ?? defaults.preferences,
-      projects: parsed.projects ?? defaults.projects,
+    const merged: StudioDatabaseSnapshot = {
+      knowledge: mergeSeedItems(parsed.knowledge ?? [], defaults.knowledge),
+      references: mergeSeedItems(parsed.references ?? [], defaults.references),
+      fonts: mergeSeedItems(parsed.fonts ?? [], defaults.fonts),
+      ideas: mergeSeedItems(parsed.ideas ?? [], defaults.ideas),
+      preferences: mergeSeedItems(parsed.preferences ?? [], defaults.preferences),
+      projects: parsed.projects && parsed.projects.length > 0 ? parsed.projects : defaults.projects,
     };
+    return merged;
   } catch {
     const seed = createDefaultSnapshot();
     await writeLocalSnapshot(seed);

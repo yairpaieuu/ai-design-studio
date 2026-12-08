@@ -238,6 +238,26 @@ function drawImageFitted(
   ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
 }
 
+function hasMyanmarScript(text: string): boolean {
+  return /[\u1000-\u109F\uAA60-\uAA7F\uA9E0-\uA9FF]/.test(text);
+}
+
+function buildCanvasFontString(
+  fontWeight: number,
+  fontSize: number,
+  fontFamily: string,
+  text: string
+): string {
+  if (hasMyanmarScript(text)) {
+    const isSerif = /serif|playfair|dm serif/i.test(fontFamily);
+    const myanmarFallback = isSerif
+      ? '"Noto Serif Myanmar", "Noto Sans Myanmar"'
+      : '"Noto Sans Myanmar", "Noto Serif Myanmar"';
+    return `${fontWeight} ${fontSize}px "${fontFamily}", ${myanmarFallback}, sans-serif`;
+  }
+  return `${fontWeight} ${fontSize}px "${fontFamily}", sans-serif`;
+}
+
 function applyTextTransform(text: string, transform: CanvasLayer['textTransform']): string {
   if (transform === 'uppercase') return text.toUpperCase();
   if (transform === 'lowercase') return text.toLowerCase();
@@ -427,8 +447,15 @@ export function renderSlideOnContext(
 
     if ((layer.type === 'text' || layer.type === 'badge') && layer.text) {
       const formatted = applyTextTransform(layer.text, layer.textTransform);
-      ctx.font = `${layer.fontWeight || 600} ${layer.fontSize}px "${layer.fontFamily}", sans-serif`;
-      setCanvasLetterSpacing(ctx, layer.letterSpacing || 0);
+      const isBurmese = hasMyanmarScript(formatted);
+      ctx.font = buildCanvasFontString(
+        layer.fontWeight || 600,
+        layer.fontSize,
+        layer.fontFamily,
+        formatted
+      );
+      // Never apply tight negative Latin tracking to Burmese script (breaks conjuncts/marks)
+      setCanvasLetterSpacing(ctx, isBurmese ? 0 : layer.letterSpacing || 0);
       ctx.fillStyle = layer.color || '#FFFFFF';
       ctx.textBaseline = 'top';
 
@@ -444,7 +471,8 @@ export function renderSlideOnContext(
           : layer.width;
         const innerW = Math.max(40, neededW - padX * 2);
         const lines = !formatted.includes('\n') ? [formatted] : wrapTextLines(ctx, formatted, innerW);
-        const linePx = layer.fontSize * (layer.lineHeight || 1.1);
+        const effectiveLH = isBurmese ? Math.max(1.25, layer.lineHeight || 1.25) : layer.lineHeight || 1.1;
+        const linePx = layer.fontSize * effectiveLH;
         const totalTextH = lines.length * linePx;
         const startY = layer.y + (layer.height - totalTextH) / 2 + (linePx - layer.fontSize) * 0.35;
 
@@ -463,7 +491,9 @@ export function renderSlideOnContext(
         });
       } else {
         const lines = wrapTextLines(ctx, formatted, Math.max(60, layer.width - 12));
-        const linePx = layer.fontSize * (layer.lineHeight || 1.12);
+        // Burmese upper/lower marks require generous line-height (>= 1.32) to prevent vertical clipping
+        const effectiveLH = isBurmese ? Math.max(1.32, layer.lineHeight || 1.35) : layer.lineHeight || 1.12;
+        const linePx = layer.fontSize * effectiveLH;
 
         lines.forEach((line, idx) => {
           let tx = layer.x;

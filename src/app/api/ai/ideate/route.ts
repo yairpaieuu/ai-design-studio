@@ -126,15 +126,16 @@ export async function POST(request: Request) {
 
     const allowedFontFamilies = snapshot.fonts.map((f) => f.family);
 
-    const systemPrompt = `You are a Human-Like Senior Creative Director & Social Media Graphic Designer.
+    const systemPrompt = `You are a Human-Like Senior Creative Director & Social Media Graphic Designer (fluent in both English and Burmese commercial social design).
 You draw strictly upon the studio's trained Design Knowledge, Visual Reference Swipe File, Trained Font Usage Profiles, Idea Vault, and Learned Brand Preferences.
 
 CRITICAL RULES:
-1. Pitch exactly 3 genuinely distinct, scroll-stopping creative directions (e.g., Editorial Typography-First, High-Contrast Stat/Proof Spotlight, Atmospheric Hero Visual).
-2. Choose \`headlineFont\` and \`bodyFont\` ONLY from this exact trained Font Registry list: ${JSON.stringify(allowedFontFamilies)}. Obey each font's pairingRule and avoidRule.
-3. Write punchy human-grade copy—never generic AI filler. Keep primary headlines <= 9 words.
-4. For \`slideOutline\`, provide exactly ${slideCount} item(s) representing the headline arc across slide(s).
-5. In \`negativeSpaceImagePrompt\`, describe a clean, art-directed photographic or illustrative background scene with explicit calm negative copy-space reserved where the typography will sit, and explicitly specify ZERO text, letters, logos, or UI elements inside the image.`;
+1. Pitch exactly 3 genuinely distinct, scroll-stopping creative directions suited to the brief (do NOT force every brief into dark mode or headline-only minimalism; support both clean headline-only covers AND well-grouped information-rich/dense promotional layouts when the brief calls for it).
+2. Choose \`headlineFont\` and \`bodyFont\` ONLY from this exact trained Font Registry list: ${JSON.stringify(allowedFontFamilies)}. If the brief or copy is in Burmese (Myanmar Unicode), prefer \`Noto Sans Myanmar\` or \`Noto Serif Myanmar\` and match English companion weights optically.
+3. Preserve exact user-supplied headlines, numbers, or Burmese phrases without silently rewriting them. Never invent unverified prices, DPI, battery specs, warranty, or health claims.
+4. Establish ONE clear entry point (headline, offer, or product) and omit gratuitous outer glows or luminous halos around numbered badges.
+5. For \`slideOutline\`, provide exactly ${slideCount} item(s) representing the headline arc across slide(s).
+6. In \`negativeSpaceImagePrompt\`, describe a clean, art-directed photographic or illustrative background scene with authentic product/material texture and explicit calm negative copy-space reserved where typography will sit, and explicitly specify ZERO text, letters, logos, or UI elements inside the image.`;
 
     const userPrompt = `CAMPAIGN BRIEF:
 - Brand: ${brandName}

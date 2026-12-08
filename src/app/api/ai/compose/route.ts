@@ -139,9 +139,11 @@ LEARNED HUMAN PREFERENCE RULES:
 ${relevantPreferences.map((p) => `- ${p.summaryRule}`).join('\n')}
 
 COMPOSITION CRAFT REQUIREMENTS:
-1. Every text/badge layer MUST sit cleanly inside the Safe Content X and Y Range with zero overlapping text bounding boxes.
-2. Size hierarchy on ${formatSpec.width}px canvas: Eyebrow badge fontSize 20-24px (type="badge", borderRadius=999, paddingX=28, paddingY=15), Primary Headline fontSize 74-104px (type="text", tight lineHeight per FontUsageProfile), Subheadline fontSize 31-38px (lineHeight ~1.4), CTA button fontSize 22-25px (type="badge", borderRadius=999).
-3. Calculate generous \`height\` for multi-line \`text\` layers (e.g., 220-300px for 2-3 line headline) so subsequent layers have clean vertical spacing below them and never collide!`,
+1. Every text/badge layer MUST sit cleanly inside the Safe Content X and Y Range with zero overlapping text bounding boxes and zero text-to-product collisions.
+2. Size hierarchy on ${formatSpec.width}px canvas: Eyebrow badge fontSize 20-24px (type="badge", borderRadius=999, paddingX=28, paddingY=15), Primary Headline fontSize 72-104px (type="text"), Subheadline fontSize 31-38px, CTA button fontSize 22-25px (type="badge", borderRadius=999).
+3. BILINGUAL & BURMESE TYPOGRAPHY: If text contains Burmese script, use "Noto Sans Myanmar" or "Noto Serif Myanmar", set lineHeight >= 1.34 so upper/lower combining marks never clip, and set letterSpacing = 0.
+4. NO GRATUITOUS GLOW: Keep badge/number shadows clean (shadowBlur = 0 or subtle contact shadow only); do not add neon outer glows around badges.
+5. Calculate generous \`height\` for multi-line \`text\` layers (e.g., 220-320px for 2-3 line headline) so subsequent layers have clean vertical spacing below them and never collide!`,
       },
     ];
 
